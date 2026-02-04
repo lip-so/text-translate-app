@@ -1,0 +1,79 @@
+<!-- templates/edit_latex.html -->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit LaTeX</title>
+    <style>
+        #latex-editor {
+            width: 45%;
+            height: 600px;
+            float: left;
+        }
+        #pdf-viewer {
+            width: 50%;
+            height: 600px;
+            float: right;
+        }
+    </style>
+</head>
+<body>
+    <h1>Edit LaTeX Content</h1>
+    <form id="latex-form">
+        {% csrf_token %}
+        <textarea id="latex-editor" name="latex_content">{{ latex_content }}</textarea>
+    </form>
+    <iframe id="pdf-viewer" src="/static/translated.pdf"></iframe>
+
+    <button id="save-button">Save PDF</button>
+
+    <script>
+        const latexEditor = document.getElementById('latex-editor');
+        const pdfViewer = document.getElementById('pdf-viewer');
+        const saveButton = document.getElementById('save-button');
+
+        let timeout = null;
+
+        latexEditor.addEventListener('input', function() {
+            clearTimeout(timeout);
+            timeout = setTimeout(function() {
+                const formData = new FormData();
+                formData.append('latex_content', latexEditor.value);
+
+                fetch("{% url 'update_pdf' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    },
+                })
+                .then(response => response.blob())
+                .then(blob => {
+                    const url = URL.createObjectURL(blob);
+                    pdfViewer.src = url;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+            }, 1000); // Delay to prevent too frequent updates
+        });
+
+        saveButton.addEventListener('click', function() {
+            fetch("{% url 'download_pdf' %}")
+            .then(response => response.blob())
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'final.pdf';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+        });
+    </script>
+</body>
+</html>

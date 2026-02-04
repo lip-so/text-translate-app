@@ -1,0 +1,31 @@
+<!-- pdf_processor/templates/pdf_processor/process_pdf.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Processing PDF</title>
+</head>
+<body>
+    <h1>Processing your PDF...</h1>
+    <div id="progress">
+        <p>Current Status: <span id="status">Uploading</span></p>
+        <progress id="progressBar" value="0" max="100"></progress>
+    </div>
+    <script>
+        // JavaScript to poll the server for status updates
+        function checkStatus() {
+            fetch("{% url 'get_processing_status' %}")
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('status').innerText = data.status;
+                document.getElementById('progressBar').value = data.progress;
+                if (data.status !== 'Completed') {
+                    setTimeout(checkStatus, 1000);
+                } else {
+                    window.location.href = "{% url 'edit_latex' %}";
+                }
+            });
+        }
+        checkStatus();
+    </script>
+</body>
+</html>
